@@ -1,0 +1,18 @@
+# ~5 GB pilot: validates the funnel numbers end-to-end (and a short GPU training smoke run) before scaling up
+inherit: default.yaml
+data_dir: data_pilot
+arms_dir: /dev/shm/ptdq_arms_pilot
+download:
+  n_files: 80
+quality:
+  fasttext:
+    n_pos_openhermes: 50000
+    n_pos_eli5: 50000
+    n_neg: 50000
+  edu:
+    n_train: 60000
+train:
+  tokens: 20000000
+  val_tokens: 1000000
+  warmup_steps: 10
+  ckpt_every: 20

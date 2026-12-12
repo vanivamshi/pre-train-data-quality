@@ -1,0 +1,86 @@
+# All paths are relative to data_dir unless absolute. Override with: python -m ptdq.<stage> --config configs/x.yaml
+data_dir: data            # point at a bigger disk if you have one (only ~47 GB free on this box)
+tmp_dir: /dev/shm/ptdq    # raw WET files are downloaded here, processed, then deleted (streaming)
+arms_dir: /dev/shm/ptdq_arms  # tokenized .bin files (5 x 4 GB); RAM-backed because disk is small. Regenerable via `make arms`
+seed: 1234
+
+download:
+  crawl: CC-MAIN-2026-43
+  n_files: 5000           # ~64 MB each -> ~320 GB streamed (never on disk at once); sized in README
+  source: wet             # wet | warc  (warc => trafilatura extraction, ~15x more bandwidth)
+  concurrency: 48         # capped at the CPUs Ray detects (container cgroup quota)
+  max_retries: 20
+
+langid:
+  model_url: https://dl.fbaipublicfiles.com/fasttext/supervised-models/lid.176.bin
+  lang: en
+  threshold: 0.65
+
+# fraction of English docs whose *raw* text is kept for the language-ID-only baseline arm
+baseline_sample_frac: 0.06
+
+filters:
+  gopher_repetition: true
+  gopher_quality: true
+  c4: true
+  c4_first: true                       # line-level C4 cleaning before doc rules (boilerplate removal for WET; see text_filters.py)
+  c4_filter_no_terminal_punct: false   # FineWeb found this per-line rule removes too much; set true for strict C4
+  fineweb: true
+  pii_anonymize: true                  # emails / IPv4 replaced with placeholders in kept text
+
+minhash:
+  ngram: 5
+  num_perm: 112
+  bands: 14
+  rows: 8
+
+quality:
+  fasttext:
+    n_pos_openhermes: 100000
+    n_pos_eli5: 100000
+    n_neg: 200000
+    dim: 256
+    epoch: 5
+    lr: 0.1
+    word_ngrams: 2
+    min_count: 3
+  edu:                                  # FineWeb-Edu style: frozen encoder + regression head on LLM edu scores
+    base_model: Snowflake/snowflake-arctic-embed-m
+    annotations: HuggingFaceFW/fineweb-edu-llama3-annotations
+    n_train: 400000
+    max_len: 512
+    batch_size: 256
+  keep_frac: 0.30                       # keep the top X% by classifier score (after dedup)
+
+tokenizer: gpt2
+
+arms:                                    # each arm = one model trained on the same token budget
+  - name: a1_langid
+    select: baseline
+  - name: a2_heuristics
+    select: heuristics
+  - name: a3_dedup
+    select: dedup
+  - name: a4_quality_fasttext
+    select: quality_fasttext
+  - name: a5_quality_edu
+    select: quality_edu
+
+train:
+  model: 125m              # 125m | 350m
+  tokens: 2000000000       # per-arm training tokens (identical across arms)
+  val_tokens: 5000000
+  seq_len: 1024
+  batch_tokens: 524288     # global batch ~0.5M tokens
+  micro_batch: 32
+  lr: 0.0006
+  min_lr: 0.00006
+  warmup_steps: 700
+  weight_decay: 0.1
+  ckpt_every: 500
+
+eval:
+  tasks: [hellaswag, arc_easy, arc_challenge, piqa, winogrande, openbookqa]
+  num_fewshot: 0
+  batch_size: 64
+  mmlu: false              # 5-shot MMLU is ~random at 125M; enable for 350M+

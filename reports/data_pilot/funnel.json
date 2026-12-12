@@ -1,0 +1,37 @@
+[
+ {
+  "stage": "Raw WET records",
+  "docs": 1696895,
+  "tokens": null
+ },
+ {
+  "stage": "English (fastText LID >= 0.65)",
+  "docs": 593410,
+  "tokens": 970348785
+ },
+ {
+  "stage": "+ Gopher / C4 / FineWeb heuristics",
+  "docs": 101702,
+  "tokens": 145864520
+ },
+ {
+  "stage": "+ exact dedup",
+  "docs": 100361,
+  "tokens": 144268624
+ },
+ {
+  "stage": "+ MinHash-LSH fuzzy dedup",
+  "docs": 96081,
+  "tokens": 139386306
+ },
+ {
+  "stage": "+ top 30% by fastText (DCLM)",
+  "docs": 28825,
+  "tokens": 63462879
+ },
+ {
+  "stage": "+ top 30% by edu classifier (FineWeb-Edu)",
+  "docs": 28825,
+  "tokens": 49967894
+ }
+]

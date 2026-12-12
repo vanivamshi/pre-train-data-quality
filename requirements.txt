@@ -1,0 +1,18 @@
+ray[data]>=2.40
+fasttext-numpy2-wheel
+datasketch          # optional cross-check of our MinHash; not used by the pipeline
+xxhash
+tiktoken
+warcio
+trafilatura
+pyarrow
+pandas
+scipy
+scikit-learn
+matplotlib
+pyyaml
+torch>=2.4
+transformers>=4.45
+datasets
+lm-eval>=0.4
+accelerate

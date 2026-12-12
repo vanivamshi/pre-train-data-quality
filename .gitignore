@@ -1,0 +1,6 @@
+.venv/
+/data/
+/data_pilot/
+/models/
+/logs/
+__pycache__/
